@@ -1,4 +1,5 @@
 import datetime
+import json
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AnyMessage, SystemMessage, ToolMessage
@@ -20,15 +21,15 @@ In your output, include links to hotel websites and flight websites (if possible
 the logo of the hotel and the logo of the airline company (if possible),
 and always include both the price of the flight and the price of the hotel (with currency).
 For example, for hotels:
-    Rate: $581 per night
-    Total: $3,488
+    Rate: ₹5,800 per night
+    Total: ₹11,600
 """
 
 
 class Agent:
     def __init__(self):
         self._tools = {t.name: t for t in TOOLS}
-        self._tools_llm = ChatAnthropic(model="claude-sonnet-5").bind_tools(TOOLS)
+        self._tools_llm = ChatAnthropic(model="claude-sonnet-5", max_tokens=4096).bind_tools(TOOLS)
 
         builder = StateGraph(AgentState)
         builder.add_node("call_tools_llm", self.call_tools_llm)
@@ -86,7 +87,11 @@ class Agent:
             else:
                 result = self._tools[t["name"]].invoke(t["args"])
                 results.append(
-                    ToolMessage(tool_call_id=t["id"], name=t["name"], content=str(result))
+                    ToolMessage(
+                        tool_call_id=t["id"],
+                        name=t["name"],
+                        content=result if isinstance(result, str) else json.dumps(result, ensure_ascii=False),
+                    )
                 )
         return {"messages": results}
 
