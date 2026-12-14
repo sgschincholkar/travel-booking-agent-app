@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from backend.agent import Agent
 from backend.email_sender import send_html_email
+from backend.searches import extract_searches
 
 
 agent = Agent()
@@ -38,6 +39,7 @@ class QueryRequest(BaseModel):
 class QueryResponse(BaseModel):
     thread_id: str
     response: str
+    searches: list[dict] = []
 
 
 class EmailRequest(BaseModel):
@@ -89,7 +91,11 @@ def query(request: QueryRequest):
         last_message = state["messages"][-1]
         response_text = extract_text(last_message)
 
-        return QueryResponse(thread_id=thread_id, response=response_text)
+        return QueryResponse(
+            thread_id=thread_id,
+            response=response_text,
+            searches=extract_searches(state["messages"]),
+        )
     except Exception as e:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
