@@ -72,6 +72,11 @@ Design 1, "Weather first", from https://claude.ai/artifact/18AuDQ5mNguv46qwSmicE
 a rounded search box, two city weather cards, Flights / Hotels tabs with one plain list at a time,
 an "Email this plan" button that reveals From, To and Subject, and the full reply folded below.
 
+Changed after review of the first build (14 Dec 2026): the screen follows the user's screenshot of
+option A (left search panel, flight table, hotel list, email bar at the bottom), with weather cards
+above the route. Tabs from design 1 are gone. Flights now include up to one stop, and weather covers
+at most seven days.
+
 ## Weather (moved into this step)
 
 - Source: Visual Crossing, key `VISUAL_CROSSING_API_KEY`, metric units.

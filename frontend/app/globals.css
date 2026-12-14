@@ -496,7 +496,21 @@ summary {
 
   th,
   td {
-    padding: 10px 8px;
+    padding: 10px 6px;
+  }
+
+  th {
+    white-space: normal;
+    letter-spacing: 0.02em;
+  }
+
+  .tag {
+    display: table;
+    margin: 2px 0;
+  }
+
+  .email-bar.open {
+    position: static;
   }
 
   .code {

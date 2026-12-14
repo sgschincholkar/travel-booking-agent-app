@@ -37,7 +37,7 @@ export default function EmailBar({ apiUrl, threadId }: { apiUrl: string; threadI
   }
 
   return (
-    <form className="email-bar" onSubmit={send} noValidate={!open}>
+    <form className={open ? 'email-bar open' : 'email-bar'} onSubmit={send} noValidate={!open}>
       {open && (
         <div className="email-extra">
           <input aria-label="From email" type="email" required autoFocus placeholder="From: your sending address" value={sender} onChange={(e) => setSender(e.target.value)} />
