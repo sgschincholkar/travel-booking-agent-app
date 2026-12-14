@@ -9,6 +9,19 @@ from pydantic.v1 import BaseModel, Field
 logger = logging.getLogger(__name__)
 
 
+def _redact(text: str) -> str:
+    """Remove the search key from anything that may be logged or returned."""
+    key = os.environ.get("SERPAPI_API_KEY")
+    return text.replace(key, "***") if key else text
+
+
+def _failed(tool_name: str, query: dict, error: Exception) -> str:
+    message = _redact(str(error))
+    safe_query = {k: v for k, v in query.items() if k != "api_key"}
+    logger.error("%s failed: %s query=%s", tool_name, message, safe_query)
+    return message
+
+
 class FlightsInput(BaseModel):
     departure_airport: Optional[str] = Field(description="Departure airport code (IATA)")
     arrival_airport: Optional[str] = Field(description="Arrival airport code (IATA)")
@@ -35,24 +48,24 @@ def flights_finder(params: FlightsInput):
         "api_key": os.environ.get("SERPAPI_API_KEY"),
         "engine": "google_flights",
         "hl": "en",
-        "gl": "us",
+        "gl": "in",
         "departure_id": params.departure_airport,
         "arrival_id": params.arrival_airport,
         "outbound_date": params.outbound_date,
         "return_date": params.return_date,
-        "currency": "USD",
+        "currency": "INR",
         "adults": params.adults,
         "infants_in_seat": params.infants_in_seat,
         "stops": "1",
         "infants_on_lap": params.infants_on_lap,
         "children": params.children,
+        "type": "1" if params.return_date else "2",
     }
     try:
-        search = serpapi.search(query)
-        return search.data["best_flights"]
+        data = serpapi.search(query).data
+        return data.get("best_flights") or data.get("other_flights") or []
     except Exception as e:
-        logger.exception("flights_finder failed: query=%s", query)
-        return str(e)
+        return _failed("flights_finder", query, e)
 
 
 class HotelsInput(BaseModel):
@@ -81,11 +94,11 @@ def hotels_finder(params: HotelsInput):
         "api_key": os.environ.get("SERPAPI_API_KEY"),
         "engine": "google_hotels",
         "hl": "en",
-        "gl": "us",
+        "gl": "in",
         "q": params.q,
         "check_in_date": params.check_in_date,
         "check_out_date": params.check_out_date,
-        "currency": "USD",
+        "currency": "INR",
         "adults": params.adults,
         "children": params.children,
         "rooms": params.rooms,
@@ -93,12 +106,10 @@ def hotels_finder(params: HotelsInput):
         "hotel_class": params.hotel_class,
     }
     try:
-        search = serpapi.search(query)
-        data = search.data
-        return data["properties"][:5]
+        data = serpapi.search(query).data
+        return data.get("properties", [])[:5]
     except Exception as e:
-        logger.exception("hotels_finder failed: query=%s", query)
-        return str(e)
+        return _failed("hotels_finder", query, e)
 
 
 TOOLS = [flights_finder, hotels_finder]
