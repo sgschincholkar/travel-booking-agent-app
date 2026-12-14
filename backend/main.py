@@ -72,20 +72,29 @@ app.add_middleware(
 )
 
 
+def _searches(messages) -> list[dict]:
+    """A problem building the tables must not lose the written reply."""
+    try:
+        return extract_searches(messages)
+    except Exception:
+        traceback.print_exc()
+        return []
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 
 @app.get("/api/weather")
-def weather(location: str, start: str, end: str):
+def weather(location: str, start: str, end: str, at: str | None = None):
     """
     Daily and hourly weather for a city or airport code.
     """
     if not location.strip() or len(location) > 80:
         raise HTTPException(status_code=400, detail="Invalid location")
     try:
-        return get_weather(city_for(location), start, end)
+        return get_weather(city_for(location), start, end, at)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid dates")
 
@@ -108,7 +117,7 @@ def query(request: QueryRequest):
         return QueryResponse(
             thread_id=thread_id,
             response=response_text,
-            searches=extract_searches(state["messages"]),
+            searches=_searches(state["messages"]),
         )
     except Exception as e:
         traceback.print_exc()

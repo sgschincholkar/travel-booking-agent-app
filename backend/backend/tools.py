@@ -19,7 +19,7 @@ def _failed(tool_name: str, query: dict, error: Exception) -> str:
     message = _redact(str(error))
     safe_query = {k: v for k, v in query.items() if k != "api_key"}
     logger.error("%s failed: %s query=%s", tool_name, message, safe_query)
-    return message
+    return f"{tool_name} failed: search service error"
 
 
 class FlightsInput(BaseModel):
@@ -56,14 +56,14 @@ def flights_finder(params: FlightsInput):
         "currency": "INR",
         "adults": params.adults,
         "infants_in_seat": params.infants_in_seat,
-        "stops": "1",
+        "stops": "2",
         "infants_on_lap": params.infants_on_lap,
         "children": params.children,
         "type": "1" if params.return_date else "2",
     }
     try:
         data = serpapi.search(query).data
-        return data.get("best_flights") or data.get("other_flights") or []
+        return (data.get("best_flights") or data.get("other_flights") or [])[:10]
     except Exception as e:
         return _failed("flights_finder", query, e)
 

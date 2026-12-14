@@ -25,7 +25,7 @@ export default function WeatherCard({ apiUrl, spec }: { apiUrl: string; spec: Ca
     const load = async () => {
       try {
         const res = await axios.get<Weather>(`${apiUrl}/api/weather`, {
-          params: { location: spec.place, start: spec.start, end: spec.end },
+          params: { location: spec.place, start: spec.start, end: spec.end, at: spec.moment?.time.slice(0, 10) },
         })
         if (!live || !res.data.ok) return
         setWeather(res.data)
@@ -40,7 +40,7 @@ export default function WeatherCard({ apiUrl, spec }: { apiUrl: string; spec: Ca
       live = false
       clearInterval(timer)
     }
-  }, [apiUrl, spec.place, spec.start, spec.end])
+  }, [apiUrl, spec.place, spec.start, spec.end, spec.moment?.time])
 
   const days = weather?.days ?? []
   if (!weather || days.length === 0) return null

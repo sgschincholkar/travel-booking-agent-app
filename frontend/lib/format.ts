@@ -9,6 +9,11 @@ export const clock = (t: string | null): string => (t ? t.slice(11, 16) : '—')
 export const duration = (min: number | null): string =>
   min == null ? '—' : `${Math.floor(min / 60)}h ${min % 60}m`
 
+export function daysLater(from: string | null, to: string | null): number {
+  if (!from || !to) return 0
+  return Math.round((Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) / 86_400_000)
+}
+
 export function shortDate(date: string | null): string {
   if (!date) return ''
   const d = new Date(`${date.slice(0, 10)}T00:00:00Z`)

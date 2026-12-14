@@ -2,7 +2,12 @@ import { cheapestIndex } from './format.ts'
 import type { FlightSearch, HotelSearch, Search } from '../app/types'
 import type { CardSpec } from '../app/components/WeatherCard'
 
-const later = (a: string, b: string | null | undefined) => (b && b > a ? b : a)
+/** The later of the two dates, but never more than seven days from the start. */
+function later(start: string, end: string | null | undefined) {
+  if (!end || end <= start) return start
+  const limit = new Date(Date.parse(start) + 6 * 86_400_000).toISOString().slice(0, 10)
+  return end < limit ? end : limit
+}
 
 export function weatherCards(searches: Search[]): CardSpec[] {
   const trip = searches.find((s): s is FlightSearch => s.type === 'flights' && s.ok && s.flights.length > 0)

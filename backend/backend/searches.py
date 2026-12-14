@@ -75,6 +75,7 @@ def _hotel_search(params: dict, rows) -> dict:
         "location": params.get("q"),
         "check_in": params.get("check_in_date"),
         "check_out": params.get("check_out_date"),
+        "hotel_class": params.get("hotel_class"),
         "hotels": [
             {
                 "name": row.get("name"),

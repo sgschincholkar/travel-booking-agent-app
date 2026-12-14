@@ -34,6 +34,7 @@ export interface HotelSearch {
   location: string | null
   check_in: string | null
   check_out: string | null
+  hotel_class?: string | null
   hotels: Hotel[]
 }
 

@@ -13,8 +13,12 @@ logger = logging.getLogger(__name__)
 BASE_URL = "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline"
 CACHE_SECONDS = 3600
 CACHE_LIMIT = 200
-MAX_DAYS = 31
+MAX_DAYS = 7
+CALLS_PER_HOUR = 60
+RANGE_FIELDS = "days,stats,statsfcst,fcst"
+HOUR_FIELDS = "days,hours,stats,statsfcst,fcst"
 _cache: dict = {}
+_calls: list = []
 
 CITIES = {
     "DEL": "Delhi", "BOM": "Mumbai", "BLR": "Bangalore", "MAA": "Chennai", "CCU": "Kolkata",
@@ -42,31 +46,50 @@ def _fetch(url: str) -> dict:
         return json.load(response)
 
 
-def get_weather(location: str, start: str, end: str) -> dict:
-    days = (datetime.date.fromisoformat(end) - datetime.date.fromisoformat(start)).days
-    if not 0 <= days < MAX_DAYS:
-        raise ValueError("end date must be on or after start date, within one month")
+def get_weather(location: str, start: str, end: str, at: str | None = None) -> dict:
+    """Days from start to end, with hourly readings for the single day `at`."""
+    first, last = datetime.date.fromisoformat(start), datetime.date.fromisoformat(end)
+    if not 0 <= (last - first).days < MAX_DAYS:
+        raise ValueError("end date must be on or after start date, within one week")
+    if at and not first <= datetime.date.fromisoformat(at) <= last:
+        raise ValueError("hourly date must be inside the range")
 
-    cached = _cache.get((location, start, end))
-    if cached and time.time() - cached[0] < CACHE_SECONDS:
+    try:
+        days = _lookup(location, start, end, RANGE_FIELDS)
+        if at:
+            hourly = {d["date"]: d["hours"] for d in _lookup(location, at, at, HOUR_FIELDS)}
+            days = [{**d, "hours": hourly.get(d["date"], [])} for d in days]
+    except Exception as e:
+        key = os.environ.get("VISUAL_CROSSING_API_KEY", "")
+        message = str(e).replace(key, "***") if key else str(e)
+        logger.error("weather failed for %r: %s", location, message)
+        return {"ok": False, "location": location}
+    return {"ok": True, "location": location, "days": days}
+
+
+def _lookup(location: str, start: str, end: str, include: str) -> list:
+    now = time.time()
+    cache_key = (location, start, end, include)
+    cached = _cache.get(cache_key)
+    if cached and now - cached[0] < CACHE_SECONDS:
         return cached[1]
 
-    key = os.environ.get("VISUAL_CROSSING_API_KEY", "")
-    query = urllib.parse.urlencode(
-        {"unitGroup": "metric", "include": "days,hours,stats,statsfcst,fcst", "contentType": "json", "key": key}
-    )
+    _calls[:] = [t for t in _calls if now - t < CACHE_SECONDS]
+    if len(_calls) >= CALLS_PER_HOUR:
+        raise RuntimeError("hourly weather lookup limit reached")
+    _calls.append(now)
+
+    query = urllib.parse.urlencode({
+        "unitGroup": "metric", "include": include, "contentType": "json",
+        "key": os.environ.get("VISUAL_CROSSING_API_KEY", ""),
+    })
     url = f"{BASE_URL}/{urllib.parse.quote(location, safe='')}/{start}/{end}?{query}"
-    try:
-        result = {"ok": True, "location": location, "days": [_day(d) for d in _fetch(url)["days"]]}
-    except Exception as e:
-        message = str(e).replace(key, "***") if key else str(e)
-        logger.error("weather failed for %s: %s", location, message)
-        return {"ok": False, "location": location}
+    days = [_day(d) for d in _fetch(url)["days"]]
 
     if len(_cache) >= CACHE_LIMIT:
         _cache.clear()
-    _cache[(location, start, end)] = (time.time(), result)
-    return result
+    _cache[cache_key] = (now, days)
+    return days
 
 
 def _day(day: dict) -> dict:

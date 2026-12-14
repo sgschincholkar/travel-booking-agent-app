@@ -15,7 +15,7 @@ def build_tools_system_prompt() -> str:
 You are allowed to make multiple calls (either together or in sequence).
 Only look up information when you are sure of what you want.
 Today's date is {today}. All outbound/check-in dates you search for must be on or after
-this date. If you don't get flights, try searching till you find them!
+this date. If you don't get flights, try at most two alternatives, then say none were found.
 If you need to look up some information before asking a follow up question, you are allowed to do that!
 In your output, include links to hotel websites and flight websites (if possible),
 the logo of the hotel and the logo of the airline company (if possible),

@@ -72,4 +72,15 @@ def test_error_hides_key(fake, caplog, call):
     result = call()
     assert "SECRET123" not in result
     assert "SECRET123" not in caplog.text
-    assert "bad url" in result
+    assert result.endswith("failed: search service error")
+    assert "bad url" in caplog.text
+
+
+def test_long_flight_lists_are_cut(fake):
+    fake["data"] = {"other_flights": [{"price": i} for i in range(40)]}
+    assert len(flights()) == 10
+
+
+def test_flights_with_one_stop_are_included(fake):
+    flights()
+    assert fake["queries"][0]["stops"] == "2"

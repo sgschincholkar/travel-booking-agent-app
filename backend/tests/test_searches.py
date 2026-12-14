@@ -50,6 +50,11 @@ def test_maps_hotel():
                                  "total_price": 6200, "website": "https://bloom.example"}]
 
 
+def test_hotel_star_filter_is_passed_on():
+    [search] = extract_searches(hotels([HOTEL], {**HOTEL_ARGS, "hotel_class": "3"}))
+    assert search["hotel_class"] == "3"
+
+
 def test_hotel_without_price_or_rating():
     [search] = extract_searches(hotels([{"name": "Panchami"}]))
     assert search["hotels"] == [{"name": "Panchami", "rating": None, "reviews": None, "price_per_night": None,

@@ -14,6 +14,10 @@ export default function EmailBar({ apiUrl, threadId }: { apiUrl: string; threadI
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!open) {
+      setOpen(true)
+      return
+    }
     setSending(true)
     setStatus('')
     setError('')
@@ -32,23 +36,21 @@ export default function EmailBar({ apiUrl, threadId }: { apiUrl: string; threadI
     }
   }
 
-  if (!open) {
-    return (
-      <button type="button" className="secondary" onClick={() => setOpen(true)}>
-        Email this plan
-      </button>
-    )
-  }
-
   return (
-    <form className="email" onSubmit={send}>
-      <input aria-label="From email" type="email" required placeholder="From email" value={sender} onChange={(e) => setSender(e.target.value)} />
-      <input aria-label="To email" type="email" required placeholder="To email" value={receiver} onChange={(e) => setReceiver(e.target.value)} />
-      <input aria-label="Subject" type="text" required placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
-      <button type="submit" disabled={sending}>
-        {sending ? 'Sending...' : 'Send'}
-      </button>
-      {status && <p className="success">{status}</p>}
+    <form className="email-bar" onSubmit={send} noValidate={!open}>
+      {open && (
+        <div className="email-extra">
+          <input aria-label="From email" type="email" required autoFocus placeholder="From: your sending address" value={sender} onChange={(e) => setSender(e.target.value)} />
+          <input aria-label="Subject" type="text" required placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+        </div>
+      )}
+      <div className="email-main">
+        <input aria-label="Recipient email" type="email" required placeholder="recipient@email.com" value={receiver} onChange={(e) => setReceiver(e.target.value)} />
+        <button type="submit" disabled={sending}>
+          {sending ? 'Sending...' : open ? 'Send email' : 'Email this plan'}
+        </button>
+      </div>
+      {status && <p className="good">{status}</p>}
       {error && <p className="error">{error}</p>}
     </form>
   )

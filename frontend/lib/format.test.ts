@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cheapestIndex, clock, duration, headline, hotelLabel, inr, shortDate, weatherAt } from './format.ts'
+import { cheapestIndex, clock, daysLater, duration, headline, hotelLabel, inr, shortDate, weatherAt } from './format.ts'
 
 test('rupees use Indian grouping', () => {
   assert.equal(inr(12500), '₹12,500')
@@ -18,6 +18,12 @@ test('cheapest ignores missing prices', () => {
   assert.equal(cheapestIndex([null, 220, 211]), 2)
   assert.equal(cheapestIndex([null]), -1)
   assert.equal(cheapestIndex([]), -1)
+})
+
+test('arrival on a later day is counted', () => {
+  assert.equal(daysLater('2027-01-15 22:55', '2027-01-16 01:45'), 1)
+  assert.equal(daysLater('2027-01-15 09:30', '2027-01-15 12:25'), 0)
+  assert.equal(daysLater(null, null), 0)
 })
 
 test('hotel labels', () => {

@@ -27,3 +27,8 @@ test('nothing usable gives no cards', () => {
   assert.deepEqual(weatherCards([]), [])
   assert.deepEqual(weatherCards([{ ...flights, ok: false, flights: [] }]), [])
 })
+
+test('weather is asked for at most seven days', () => {
+  const long = { ...hotels, check_out: '2027-03-01' }
+  assert.equal(weatherCards([long])[0].end, '2027-01-21')
+})
