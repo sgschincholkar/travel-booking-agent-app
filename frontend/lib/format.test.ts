@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cheapestIndex, clock, duration, hotelLabel, inr, shortDate, weatherAt } from './format.ts'
+import { cheapestIndex, clock, duration, headline, hotelLabel, inr, shortDate, weatherAt } from './format.ts'
 
 test('rupees use Indian grouping', () => {
   assert.equal(inr(12500), '₹12,500')
@@ -30,4 +30,10 @@ test('weather at a flight time uses that day and hour', () => {
     hours: [{ time: '09:00', temp: 12, conditions: 'Haze' }] }
   assert.deepEqual(weatherAt([day], '2027-01-15 09:30'), { day, temp: 12, conditions: 'Haze' })
   assert.equal(weatherAt([day], '2027-01-16 09:30'), null)
+})
+
+test('a missing hourly reading is labelled as the day high, not passed off as that time', () => {
+  assert.deepEqual(headline(true, 12, 20), { temp: 12, note: '' })
+  assert.deepEqual(headline(true, null, 20), { temp: 20, note: 'day high' })
+  assert.deepEqual(headline(false, null, 20), { temp: 20, note: 'day high' })
 })

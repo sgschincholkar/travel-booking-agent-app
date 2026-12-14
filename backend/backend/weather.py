@@ -53,7 +53,7 @@ def get_weather(location: str, start: str, end: str) -> dict:
 
     key = os.environ.get("VISUAL_CROSSING_API_KEY", "")
     query = urllib.parse.urlencode(
-        {"unitGroup": "metric", "include": "days,hours", "contentType": "json", "key": key}
+        {"unitGroup": "metric", "include": "days,hours,stats,statsfcst,fcst", "contentType": "json", "key": key}
     )
     url = f"{BASE_URL}/{urllib.parse.quote(location, safe='')}/{start}/{end}?{query}"
     try:
@@ -75,7 +75,7 @@ def _day(day: dict) -> dict:
         "tempmax": day.get("tempmax"),
         "tempmin": day.get("tempmin"),
         "conditions": day.get("conditions"),
-        "typical": day.get("source") == "stats",
+        "typical": day.get("source") in ("stats", "statsfcst"),
         "hours": [
             {"time": h.get("datetime", "")[:5], "temp": h.get("temp"), "conditions": h.get("conditions")}
             for h in day.get("hours") or []

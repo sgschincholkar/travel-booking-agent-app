@@ -44,7 +44,7 @@ def test_asks_for_metric_days_and_hours(fake):
     get()
     url = fake["urls"][0]
     assert "/Delhi/2027-01-15/2027-01-16?" in url
-    assert "unitGroup=metric" in url and "include=days%2Chours" in url
+    assert "unitGroup=metric" in url and "include=days%2Chours" in url  # plus estimates, see below
 
 
 def test_shapes_days_and_hours(fake):
@@ -92,3 +92,12 @@ def test_location_cannot_change_the_url_path(fake):
 
 def test_hotel_search_text_reduced_to_place():
     assert weather.city_for("3 star hotels in Bangalore") == "Bangalore"
+
+
+def test_asks_for_estimated_hours_on_far_dates(fake):
+    get()
+    assert "include=days%2Chours%2Cstats%2Cstatsfcst%2Cfcst" in fake["urls"][0]
+
+
+def test_statistical_forecast_marked_typical():
+    assert weather._day({"source": "statsfcst"})["typical"] is True

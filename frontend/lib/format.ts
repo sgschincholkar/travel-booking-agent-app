@@ -27,6 +27,9 @@ export function cheapestIndex(prices: (number | null)[]): number {
 export const hotelLabel = (price: number | null): string =>
   price == null ? 'No price for your dates' : 'Price found for your dates'
 
+export const headline = (atTime: boolean, hourTemp: number | null, dayHigh: number | null) =>
+  atTime && hourTemp != null ? { temp: hourTemp, note: '' } : { temp: dayHigh, note: 'day high' }
+
 export function weatherAt(days: WeatherDay[], time: string) {
   const day = days.find((d) => d.date === time.slice(0, 10))
   if (!day) return null

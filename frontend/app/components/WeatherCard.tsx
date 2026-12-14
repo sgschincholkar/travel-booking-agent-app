@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { clock, shortDate, weatherAt } from '../../lib/format'
+import { clock, headline, shortDate, weatherAt } from '../../lib/format'
 import type { Weather } from '../types'
 
 export interface CardSpec {
@@ -47,6 +47,7 @@ export default function WeatherCard({ apiUrl, spec }: { apiUrl: string; spec: Ca
 
   const at = spec.moment ? weatherAt(days, spec.moment.time) : null
   const day = at?.day ?? days[0]
+  const main = headline(Boolean(spec.moment), at?.temp ?? null, day.tempmax)
 
   return (
     <div className="weather">
@@ -62,7 +63,10 @@ export default function WeatherCard({ apiUrl, spec }: { apiUrl: string; spec: Ca
             {at?.conditions ?? day.conditions} · High {degrees(day.tempmax)} Low {degrees(day.tempmin)}
           </div>
         </div>
-        <div className="temp">{degrees(at?.temp ?? day.tempmax)}</div>
+        <div className="temp">
+          {degrees(main.temp)}
+          {main.note && <span className="muted">{main.note}</span>}
+        </div>
       </div>
       {spec.showDays && days.length > 1 && (
         <div className="days">

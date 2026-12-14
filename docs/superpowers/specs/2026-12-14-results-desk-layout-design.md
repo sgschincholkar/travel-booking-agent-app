@@ -82,6 +82,14 @@ an "Email this plan" button that reveals From, To and Subject, and the full repl
   "Typical for these dates", otherwise "Forecast".
 - If weather fails, the card is left out and the results still show.
 
+## Seen in real results (14 Dec 2026)
+
+- Flight, hotel and weather field names match. A hotel can come back with no price and no website.
+- Visual Crossing gives hourly temperatures for far dates only when estimates are requested, and
+  then charges 24 records per day instead of 1.
+- Bangalore hotel sellers seen: the hotel itself, Agoda, EaseMyTrip and smaller sites. No MakeMyTrip
+  or Booking.com in the two hotels checked. Links go through google.com, and only some show the dates.
+
 ## Edge cases
 
 | Case | Screen shows |
