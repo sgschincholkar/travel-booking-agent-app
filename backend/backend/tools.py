@@ -1,3 +1,4 @@
+import datetime
 import logging
 import os
 from typing import Optional
@@ -5,6 +6,8 @@ from typing import Optional
 import serpapi
 from langchain_core.tools import tool
 from pydantic.v1 import BaseModel, Field
+
+from backend.weather import MAX_DAYS, city_for, get_weather
 
 logger = logging.getLogger(__name__)
 
@@ -112,4 +115,39 @@ def hotels_finder(params: HotelsInput):
         return _failed("hotels_finder", query, e)
 
 
-TOOLS = [flights_finder, hotels_finder]
+class WeatherInput(BaseModel):
+    location: str = Field(description='City or airport code (e.g., "Mumbai" or "BOM")')
+    start_date: str = Field(description="First day of the stay (YYYY-MM-DD)")
+    end_date: str = Field(description="Last day of the stay (YYYY-MM-DD)")
+
+
+class WeatherInputSchema(BaseModel):
+    params: WeatherInput
+
+
+@tool(args_schema=WeatherInputSchema)
+def weather_finder(params: WeatherInput):
+    """
+    Get the weather for a destination over the travel dates (via Visual Crossing).
+    Returns:
+        dict or str: Daily high, low and conditions in Celsius, or error message.
+        "typical": true means usual weather for those dates, not a forecast.
+    """
+    try:
+        first = datetime.date.fromisoformat(params.start_date)
+        last = datetime.date.fromisoformat(params.end_date)
+        limit = first + datetime.timedelta(days=MAX_DAYS - 1)
+        result = get_weather(city_for(params.location), params.start_date, min(last, limit).isoformat())
+    except ValueError:
+        return "weather_finder failed: dates must be YYYY-MM-DD, with the end on or after the start"
+
+    if not result["ok"]:
+        return "weather_finder failed: weather service unavailable"
+    days = [{k: v for k, v in day.items() if k != "hours"} for day in result["days"]]
+    answer = {"location": result["location"], "days": days}
+    if last > limit:
+        answer["note"] = f"Only the first {MAX_DAYS} days of the stay are included."
+    return answer
+
+
+TOOLS = [flights_finder, hotels_finder, weather_finder]

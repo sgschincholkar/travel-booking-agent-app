@@ -36,3 +36,9 @@ def test_reply_limit():
 def test_prompt_asks_for_rupees():
     prompt = build_tools_system_prompt()
     assert "₹" in prompt and "$" not in prompt
+
+
+def test_prompt_asks_for_weather_on_every_trip():
+    prompt = build_tools_system_prompt()
+    assert "weather_finder" in prompt and "every trip" in prompt
+    assert "typical" in prompt

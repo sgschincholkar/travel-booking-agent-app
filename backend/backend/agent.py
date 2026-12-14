@@ -13,6 +13,10 @@ def build_tools_system_prompt() -> str:
     today = datetime.date.today().isoformat()
     return f"""You are a smart travel agency. Use the tools to look up information.
 You are allowed to make multiple calls (either together or in sequence).
+On every trip search, also call weather_finder for the destination over the travel dates,
+along with the flight and hotel searches. Use it to say what to expect and what to pack.
+When a day is marked typical, call it typical weather for those dates, not a forecast.
+If the weather lookup fails, say weather is unavailable; do not guess it.
 Only look up information when you are sure of what you want.
 Today's date is {today}. All outbound/check-in dates you search for must be on or after
 this date. If you don't get flights, try at most two alternatives, then say none were found.

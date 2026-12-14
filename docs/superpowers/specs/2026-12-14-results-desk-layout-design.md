@@ -77,6 +77,13 @@ option A (left search panel, flight table, hotel list, email bar at the bottom),
 above the route. Tabs from design 1 are gone. Flights now include up to one stop, and weather covers
 at most seven days.
 
+## Weather as an agent tool (added 14 Dec 2026)
+
+`weather_finder` is the agent's third tool. The prompt tells the AI to call it on every trip search,
+for the destination over the travel dates (first 7 days), and to call far-off dates "typical" weather.
+The screen's weather boxes still read `/api/weather` directly. Both use `backend/backend/weather.py`.
+This is an instruction to the AI, not a hard guarantee in code. Not yet checked with the real model.
+
 ## Weather (moved into this step)
 
 - Source: Visual Crossing, key `VISUAL_CROSSING_API_KEY`, metric units.
