@@ -2,28 +2,28 @@
 
 import { useState } from 'react'
 import axios from 'axios'
+import EmailBar from './components/EmailBar'
+import FlightList from './components/FlightList'
+import HotelList from './components/HotelList'
+import Reply from './components/Reply'
+import WeatherCard from './components/WeatherCard'
+import { weatherCards } from '../lib/trip'
+import type { Search } from './types'
 
 interface QueryResponse {
   thread_id: string
   response: string
+  searches?: Search[]
 }
 
-interface EmailResponse {
-  status: string
-}
+const EXAMPLES = ['Weekend in Goa from Mumbai', 'Cheapest Delhi to Pune flight', '4-star hotels in Jaipur']
 
 export default function Home() {
   const [query, setQuery] = useState('')
-  const [threadId, setThreadId] = useState('')
-  const [response, setResponse] = useState('')
+  const [result, setResult] = useState<QueryResponse | null>(null)
+  const [tab, setTab] = useState<Search['type']>('flights')
   const [loading, setLoading] = useState(false)
-  const [emailLoading, setEmailLoading] = useState(false)
   const [error, setError] = useState('')
-
-  const [senderEmail, setSenderEmail] = useState('')
-  const [receiverEmail, setReceiverEmail] = useState('')
-  const [subject, setSubject] = useState('Your Travel Plan')
-  const [emailStatus, setEmailStatus] = useState('')
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -33,14 +33,12 @@ export default function Home() {
 
     setLoading(true)
     setError('')
-    setResponse('')
+    setResult(null)
 
     try {
-      const res = await axios.post<QueryResponse>(`${apiUrl}/api/query`, {
-        query: query,
-      })
-      setThreadId(res.data.thread_id)
-      setResponse(res.data.response)
+      const res = await axios.post<QueryResponse>(`${apiUrl}/api/query`, { query })
+      setResult(res.data)
+      setTab(res.data.searches?.some((s) => s.type === 'flights') === false ? 'hotels' : 'flights')
     } catch (err) {
       setError(`Error: ${err instanceof Error ? err.message : 'Failed to get response'}`)
     } finally {
@@ -48,117 +46,70 @@ export default function Home() {
     }
   }
 
-  const handleSendEmail = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!threadId || !senderEmail || !receiverEmail) {
-      setError('Please fill all email fields and get travel info first')
-      return
-    }
-
-    setEmailLoading(true)
-    setEmailStatus('')
-
-    try {
-      const res = await axios.post<EmailResponse>(`${apiUrl}/api/send-email`, {
-        thread_id: threadId,
-        sender: senderEmail,
-        receiver: receiverEmail,
-        subject: subject,
-      })
-      setEmailStatus(res.data.status)
-    } catch (err) {
-      setError(`Email error: ${err instanceof Error ? err.message : 'Failed to send email'}`)
-    } finally {
-      setEmailLoading(false)
-    }
-  }
+  const searches = result?.searches ?? []
+  const count = (type: Search['type']) =>
+    searches.reduce((n, s) => n + (s.type !== type ? 0 : s.type === 'flights' ? s.flights.length : s.hotels.length), 0)
+  const tabs = (['flights', 'hotels'] as const).filter((type) => searches.some((s) => s.type === type))
 
   return (
-    <div className="page">
-      <div className="container">
-        <div className="header">
-          <h1>✈️ Travel Booking Agent</h1>
-          <p>Find flights and hotels with AI assistance</p>
+    <main>
+      <h1>Travel Booking Agent</h1>
+
+      <form className="search" onSubmit={handleQuery}>
+        <input
+          aria-label="Trip request"
+          placeholder="Delhi to Bangalore next Friday, 3-star hotel for 2 nights"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          disabled={loading}
+        />
+        <button type="submit" disabled={loading || !query.trim()}>
+          {loading ? 'Searching...' : 'Search'}
+        </button>
+      </form>
+
+      {!result && !loading && (
+        <div className="chips">
+          {EXAMPLES.map((example) => (
+            <button type="button" className="secondary" key={example} onClick={() => setQuery(example)}>
+              {example}
+            </button>
+          ))}
         </div>
+      )}
+      {loading && <p className="muted">Searching flights and hotels. This can take a minute.</p>}
+      {error && <p className="error">{error}</p>}
 
-        <div className="main-content">
-          <div className="card query-section">
-            <h2>Find Flights & Hotels</h2>
-            <form onSubmit={handleQuery}>
-              <div className="input-group">
-                <label htmlFor="query">Travel Query</label>
-                <textarea
-                  id="query"
-                  placeholder="E.g., Flights from NYC to LA next week, 3-star hotels in downtown LA"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  disabled={loading}
-                />
-              </div>
-              <button type="submit" disabled={loading || !query.trim()}>
-                {loading ? 'Searching...' : 'Get Travel Info'}
-              </button>
-            </form>
-
-            {threadId && (
-              <div className="email-section">
-                <h3>Send Results via Email</h3>
-                <form onSubmit={handleSendEmail}>
-                  <div className="input-group">
-                    <label htmlFor="sender">From Email</label>
-                    <input
-                      id="sender"
-                      type="email"
-                      placeholder="your@email.com"
-                      value={senderEmail}
-                      onChange={(e) => setSenderEmail(e.target.value)}
-                      disabled={emailLoading}
-                    />
-                  </div>
-                  <div className="input-group">
-                    <label htmlFor="receiver">To Email</label>
-                    <input
-                      id="receiver"
-                      type="email"
-                      placeholder="recipient@email.com"
-                      value={receiverEmail}
-                      onChange={(e) => setReceiverEmail(e.target.value)}
-                      disabled={emailLoading}
-                    />
-                  </div>
-                  <div className="input-group">
-                    <label htmlFor="subject">Subject</label>
-                    <input
-                      id="subject"
-                      type="text"
-                      placeholder="Email subject"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      disabled={emailLoading}
-                    />
-                  </div>
-                  <button type="submit" disabled={emailLoading}>
-                    {emailLoading ? 'Sending...' : 'Send Email'}
-                  </button>
-                </form>
-                {emailStatus && <p className="success">{emailStatus}</p>}
-              </div>
-            )}
+      {result && (
+        <div key={result.thread_id} className="results">
+          <div className="weather-row">
+            {weatherCards(searches).map((spec) => (
+              <WeatherCard key={`${spec.place}-${spec.start}`} apiUrl={apiUrl} spec={spec} />
+            ))}
           </div>
 
-          <div className="card results-section">
-            <h2>Results</h2>
-            <div className="results-container">
-              {loading && <p className="loading">Searching for flights and hotels...</p>}
-              {error && <p className="error">{error}</p>}
-              {response && <p>{response}</p>}
-              {!loading && !response && !error && (
-                <p style={{ color: '#999' }}>Your travel information will appear here...</p>
-              )}
+          {tabs.length > 0 && (
+            <div className="tabs">
+              {tabs.map((type) => (
+                <button type="button" key={type} className="tab" aria-pressed={tab === type} onClick={() => setTab(type)}>
+                  {type === 'flights' ? 'Flights' : 'Hotels'} ({count(type)})
+                </button>
+              ))}
             </div>
-          </div>
+          )}
+
+          {searches.map((search, i) =>
+            search.type !== tab ? null : search.type === 'flights' ? (
+              <FlightList key={i} search={search} />
+            ) : (
+              <HotelList key={i} search={search} />
+            ),
+          )}
+
+          <Reply text={result.response} folded={searches.length > 0} />
+          <EmailBar apiUrl={apiUrl} threadId={result.thread_id} />
         </div>
-      </div>
-    </div>
+      )}
+    </main>
   )
 }
