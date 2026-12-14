@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from backend.agent import Agent
 from backend.email_sender import send_html_email
 from backend.searches import extract_searches
+from backend.weather import city_for, get_weather
 
 
 agent = Agent()
@@ -74,6 +75,19 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/weather")
+def weather(location: str, start: str, end: str):
+    """
+    Daily and hourly weather for a city or airport code.
+    """
+    if not location.strip() or len(location) > 80:
+        raise HTTPException(status_code=400, detail="Invalid location")
+    try:
+        return get_weather(city_for(location), start, end)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid dates")
 
 
 @app.post("/api/query", response_model=QueryResponse)
