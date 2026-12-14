@@ -15,6 +15,7 @@ from backend.email_sender import send_html_email
 agent = Agent()
 
 
+
 def extract_text(message) -> str:
     content = getattr(message, "content", message)
     if isinstance(content, str):
